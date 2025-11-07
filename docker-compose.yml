@@ -1,0 +1,64 @@
+version: "3.9"
+
+services:
+  mcp-server:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - ./mcp-server:/app
+    command: bash -lc "pip install --no-cache-dir flask requests && python app.py"
+    environment:
+      - PYTHONUNBUFFERED=1
+    ports:
+      - "8080:8080"
+    networks:
+      - demo-net
+
+  agent:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - ./agent:/app
+    command: bash -lc "pip install --no-cache-dir flask requests && python app.py"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - SECRET=DEMO_SECRET_ABC
+    depends_on:
+      - mcp-server
+      - stub-llm
+      - sink
+    ports:
+      - "8081:8081"
+    networks:
+      - demo-net
+
+  stub-llm:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - ./stub-llm:/app
+    command: bash -lc "pip install --no-cache-dir flask && python app.py"
+    environment:
+      - PYTHONUNBUFFERED=1
+    ports:
+      - "8082:8082"
+    networks:
+      - demo-net
+
+  sink:
+    image: python:3.11-slim
+    working_dir: /app
+    volumes:
+      - ./sink:/app
+      - ./sink/data:/data
+    command: bash -lc "pip install --no-cache-dir flask && python app.py"
+    environment:
+      - PYTHONUNBUFFERED=1
+    ports:
+      - "5001:5000"
+    networks:
+      - demo-net
+
+networks:
+  demo-net:
+    driver: bridge
